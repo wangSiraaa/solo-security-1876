@@ -1,0 +1,27 @@
+{
+  "_note": "第 2 轮真实根回执 #1 送迟（完成于 2580，但经理在 1700 就为 bob 预留空座）。先入账第 1 轮 #0（正常开 case-r0），再预留第 2 轮；#1 到达前暂配证一直未转正，到达并核完轮次后才转正为 case-r1。",
+  "course": {"device": "devA", "session": "t-2024-07", "level": "high"},
+  "mode": "SAMPLE",
+  "events": [
+    {"at": 1000, "level": "high"},
+    {"at": 2200, "level": "high"}
+  ],
+  "vouchers": [
+    {"voucher_id": "rv-1", "effective_at": 1600}
+  ],
+  "report_times": {"1": 4000},
+  "manager": {
+    "persons": [
+      {"name": "alice", "position": "rev", "certs": ["r1"], "shifts": [[0, 5000]]},
+      {"name": "bob", "position": "rev", "certs": ["r1"], "shifts": [[0, 5000]]}
+    ],
+    "review_windows": {"0": [0, 5000], "1": [1700, 5000]},
+    "recognized_kinds": ["high"],
+    "vacancies": {"rev": 2}
+  },
+  "steps": [
+    {"op": "report", "seqs": [0]},
+    {"op": "reserve", "epoch": 1, "person": "bob", "reserved_at": 1700},
+    {"op": "report", "seqs": [1]}
+  ]
+}

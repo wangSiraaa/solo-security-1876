@@ -40,13 +40,14 @@
 ## 目录
 
 ```
-fwstack/            库代码（model/parser/analyzer/deliver/interpreter/cli）
+fwstack/            库代码（model/parser/analyzer/deliver/interpreter/handover/cli）
 examples/
   programs/         三份固件描述：基线 / 仅移动开放点的推迟版 / 宽区间版
   boards/           板卡描述：NANO、NANO_P（外设预留）、NANO_F（纯碎片）、MID（紧响应）
   events_baseline.json  短事件列
-  demo.py           三幕端到端演示
-tests/              17 个单元测试
+  handover/         告警交班簿的六个教学场景
+  demo.py           四幕端到端演示
+tests/              32 个单元测试
 ```
 
 ## 快速上手
@@ -66,12 +67,41 @@ python3 -m fwstack.cli check build/cfg.json
 # 本地解释器回放短事件列，取回采样记录
 python3 -m fwstack.cli replay build/cfg.json examples/events_baseline.json --mode SAMPLE
 
-# 一键三幕演示
+# 接上告警交班簿：回放教学事件，判根告警、开复核案、留候办/空班证据
+python3 -m fwstack.cli handover build/nano_sampler_shared.json \
+    examples/handover/separate_round_two_cases.json --base-dir .
+
+# 一键四幕演示
 python3 examples/demo.py
 
 # 测试
 python3 -m unittest discover -s tests
 ```
+
+## 告警交班簿（幕四）
+
+把板机回放器的**真实完成历史**接成“告警回执 → 根告警 → 复核派单”。全部使用教学
+事件，规则如下：
+
+- **真实完成才出回执**：回放里只有 `served` 且 `started/finished` 俱全的事件生成
+  回执。`queued`（排队中断）与被标为 `preview` 的预览一律不算完成。
+- **发生时刻入账**：回执的 `reported_at` 只记补报时间；排序、分轮、选根一律用
+  `occurred_at`（真实完成时刻）。旧回执晚报不会改变它应属的轮次。
+- **根告警与重寄**：同一 (设备, 场次) 同一轮内，按发生时刻最早的第一个有效回执
+  是该轮根告警，其余都是重寄。`classify(a, b)` 按原回放直接回答“重寄 / 实质另开”。
+- **重新开始凭联**：课程认可的 `RestartVoucher` 生效之后，才允许形成下一轮根告警。
+- **复核经理**：持当班人、每轮复核时间窗、本班认可的告警种类、现在还空的岗位。
+  只有具名人在该窗当班、岗位有空档、且此前未派过时，才真实开一单。
+- **同岗受限**：后轮可候办，但绝不与已开案合并；能输出空班证据。
+- **另开复核席**：须同時满足经理另定的岗位/资格要求与该岗位的实际空档。
+- **补正**：更迟到的旧告警若落在同轮且尚未开单，就订正候办；已派案只按同轮资料
+  订正根信息，保留原责任人及审计线索，不另占岗。
+- **预留暂配证**：根回执送迟时经理可提前为具名人占空座；收齐该轮真实根回执并
+  核完轮次后才转正。分配券若错过实际轮次，自动撤销其占用。
+
+例如 `separate_round_two_cases.json`：第二个高一级任务在凭联生效后才完成，且两届
+都有空人员，于是各开一单；`second_shift_empty.json` 沿用同一回放、只让第二班没有
+合格人，则只开一单并留空班证据；重投首轮原事件回条会找回原案，不新占岗位。
 
 ## 三幕演示对应关系
 
@@ -83,6 +113,8 @@ python3 -m unittest discover -s tests
 3. **恢复程序、仅给新外设留内存**：同一固件放到 NANO_P，响应承诺不变；共享栈仍
    放得下，隔离栈因保留区碎片放不下，缺口精确到栈区与空闲块尺寸。NANO_F 进一步
    演示“空闲总量够却纯因碎片失败”。
+4. **告警交班簿**：把回放的真实完成历史接成回执、根告警与复核派单，验证两条同种
+   告警究竟是重寄还是实质另开（见上节）。
 
 ## 描述文件文法（节选）
 

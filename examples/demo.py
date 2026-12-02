@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from fwstack.analyzer import analyze
 from fwstack.deliver import build_config, save_config, verify_fingerprints
+from fwstack.handover import load_scenario, run_scenario
 from fwstack.interpreter import ReplayError, replay
 from fwstack.model import ISOLATED, SHARED
 from fwstack.parser import parse_board_file, parse_program_file
@@ -24,6 +25,7 @@ PROG = os.path.join(ROOT, "examples/programs/sampler.fw")
 PROG_LATE = os.path.join(ROOT, "examples/programs/sampler_late.fw")
 BOARDS = os.path.join(ROOT, "examples/boards/boards.fwboard")
 EVENTS = os.path.join(ROOT, "examples/events_baseline.json")
+HANDOVER = os.path.join(ROOT, "examples/handover")
 OUT = os.path.join(ROOT, "build")
 os.makedirs(OUT, exist_ok=True)
 
@@ -133,8 +135,52 @@ def act_three() -> None:
         print("隔离栈的具体缺口已在上方列出：总量够但被保留区切碎，无法同时容纳两个栈区。")
 
 
+def act_four(cfg: dict) -> None:
+    hr("幕四：给回放器接上告警交班簿，验证同种告警是重寄还是实质另开")
+    scenarios = [
+        ("same_round_resend", "两次高一级任务同轮，无凭联：只开一单，第二次为重寄"),
+        ("separate_round_two_cases", "第二次在凭联生效后完成，两届都有空人员：各开一单"),
+        ("second_shift_empty", "沿用上一份回放，第二班无合格人：只开一单、候办并留空班证据"),
+        ("late_root_reservation", "根回执送迟、经理提前预留：收齐根回执并核完轮次后转正"),
+        ("late_old_alarm_correction", "旧告警晚报：按发生时刻订正尚未开出的候办，不另占岗"),
+        ("provisional_never_promoted", "预留人该轮不在班：暂配证一直不转正，只留候办"),
+    ]
+    for name, desc in scenarios:
+        path = os.path.join(HANDOVER, name + ".json")
+        led = run_scenario(load_scenario(path), cfg, base_dir=ROOT)
+        print(f"\n[{name}] {desc}")
+        roots = led.round_roots()
+        print("  各轮真实根: " + "，".join(
+            f"第 {e} 轮 #{r.seq}@{r.occurred_at}us" for e, r in roots.items())
+            if roots else "  各轮真实根: 无")
+        if led.cases:
+            print(f"  真实复核案 {len(led.cases)} 单: " + "，".join(
+                f"{c.case_id}(经办 {c.assignee})" for c in led.cases))
+        else:
+            print("  真实复核案 0 单")
+        if len(led.cases) >= 2:
+            print(f"  两条回执关系: {led.classify(led.cases[0].root_seq, led.cases[1].root_seq)}")
+        for wait in led.waits:
+            print(f"  候办 {wait.wait_id}: {wait.reason}")
+        for resv in led.reservations:
+            print(f"  暂配证 {resv.reservation_id}: {resv.status}"
+                  + (f" -> {resv.promoted_case_id}" if resv.promoted_case_id else ""))
+        evidence = led.empty_shift_evidence()
+        if evidence:
+            print(f"  空班证据: 第 {evidence[0]['epoch']} 轮 时间窗 "
+                  f"{evidence[0]['window']} 根#{evidence[0]['root_seq']}")
+    # 重投首轮原事件回条：找回原案，不占新座
+    led = run_scenario(load_scenario(os.path.join(HANDOVER, "separate_round_two_cases.json")),
+                       cfg, base_dir=ROOT)
+    before = dict(led.manager.vacancies)
+    case_id = led.report(led.receipts[("devA", "t-2024-06", 0)])
+    print(f"\n  重投首轮事件回条 #{0} -> {case_id}；空位不变 "
+          f"{before} -> {led.manager.vacancies}，案数仍 {len(led.cases)}")
+
+
 if __name__ == "__main__":
     cfg = act_one()
     act_two(cfg)
     act_three()
+    act_four(cfg)
     hr("演示结束")

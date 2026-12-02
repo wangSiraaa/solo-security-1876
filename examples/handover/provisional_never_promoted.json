@@ -1,0 +1,26 @@
+{
+  "_note": "一直未转正的暂配证：经理为第 1 轮具名人 bob 预留空座，但 bob 的当班覆盖不了该轮复核时间窗，即便真实根回执 #1 到达也不转正，只留候办，暂配证保持 provisional（不撤，因为该轮真实发生）。",
+  "course": {"device": "devA", "session": "t-2024-09", "level": "high"},
+  "mode": "SAMPLE",
+  "events": [
+    {"at": 1000, "level": "high"},
+    {"at": 1500, "level": "high"}
+  ],
+  "vouchers": [
+    {"voucher_id": "rv-1", "effective_at": 1600}
+  ],
+  "manager": {
+    "persons": [
+      {"name": "alice", "position": "rev", "certs": ["r1"], "shifts": [[0, 5000]]},
+      {"name": "bob", "position": "rev", "certs": ["r1"], "shifts": [[0, 1000]]}
+    ],
+    "review_windows": {"0": [0, 5000], "1": [1700, 5000]},
+    "recognized_kinds": ["high"],
+    "vacancies": {"rev": 2}
+  },
+  "steps": [
+    {"op": "report", "seqs": [0]},
+    {"op": "reserve", "epoch": 1, "person": "bob", "reserved_at": 1700},
+    {"op": "report", "seqs": [1]}
+  ]
+}

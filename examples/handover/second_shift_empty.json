@@ -1,0 +1,25 @@
+{
+  "_note": "沿用 separate_round_two_cases 的原回放，只让经理第二班没有合格人：bob 的当班只到 1700，覆盖不了第 2 轮复核时间窗 [1700, 5000]。第 1 轮正常开单，第 2 轮只能候办，不应出第二单；候办留有空班证据。",
+  "course": {"device": "devA", "session": "t-2024-06", "level": "high"},
+  "mode": "SAMPLE",
+  "events": [
+    {"at": 1000, "level": "high"},
+    {"at": 1500, "level": "high"}
+  ],
+  "vouchers": [
+    {"voucher_id": "rv-1", "effective_at": 1600}
+  ],
+  "manager": {
+    "persons": [
+      {"name": "alice", "position": "rev", "certs": ["r1"], "shifts": [[0, 5000]]},
+      {"name": "bob", "position": "rev", "certs": ["r1"], "shifts": [[0, 1700]]}
+    ],
+    "review_windows": {"0": [0, 5000], "1": [1700, 5000]},
+    "recognized_kinds": ["high"],
+    "vacancies": {"rev": 2}
+  },
+  "steps": [
+    {"op": "report", "seqs": [0]},
+    {"op": "report", "seqs": [1]}
+  ]
+}

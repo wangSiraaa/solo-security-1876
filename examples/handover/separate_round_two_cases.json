@@ -1,0 +1,26 @@
+{
+  "_note": "两个已完成的高一级任务，第二个在凭联 rv-1（effective_at=1600）之后才完成，故落在第 2 轮。两届都有空人员：第 1 轮 alice，第 2 轮 bob，各开一单。最后重投首轮事件 #0，应找回 case-...-r0，不占新座。",
+  "course": {"device": "devA", "session": "t-2024-06", "level": "high"},
+  "mode": "SAMPLE",
+  "events": [
+    {"at": 1000, "level": "high"},
+    {"at": 1500, "level": "high"}
+  ],
+  "vouchers": [
+    {"voucher_id": "rv-1", "effective_at": 1600}
+  ],
+  "manager": {
+    "persons": [
+      {"name": "alice", "position": "rev", "certs": ["r1"], "shifts": [[0, 5000]]},
+      {"name": "bob", "position": "rev", "certs": ["r1"], "shifts": [[0, 5000]]}
+    ],
+    "review_windows": {"0": [0, 5000], "1": [0, 5000]},
+    "recognized_kinds": ["high"],
+    "vacancies": {"rev": 2}
+  },
+  "steps": [
+    {"op": "report", "seqs": [0]},
+    {"op": "report", "seqs": [1]},
+    {"op": "report", "seqs": [0]}
+  ]
+}

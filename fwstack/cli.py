@@ -7,6 +7,7 @@ import sys
 
 from .analyzer import analyze
 from .deliver import build_config, load_config, save_config, verify_fingerprints
+from .handover import HandoverError, load_scenario, run_scenario
 from .interpreter import ReplayError, replay
 from .model import ISOLATED, SHARED
 from .parser import parse_board_file, parse_program_file
@@ -133,6 +134,64 @@ def _cmd_replay(args) -> int:
     return 0 if result.ok else 2
 
 
+def _cmd_handover(args) -> int:
+    cfg = load_config(args.config)
+    try:
+        scenario = load_scenario(args.scenario)
+        ledger = run_scenario(scenario, cfg, base_dir=args.base_dir)
+    except (HandoverError, ReplayError) as exc:
+        print(f"交班结账失败: {exc}", file=sys.stderr)
+        return 3
+    print(f"告警交班簿：{ledger.course.device} / {ledger.course.session}")
+    print("-" * 72)
+    roots = ledger.round_roots()
+    if roots:
+        print("各轮真实根告警（按发生时刻）：")
+        for epoch, root in roots.items():
+            print(f"  第 {epoch} 轮: #{root.seq} 完成于 {root.occurred_at}us "
+                  f"（凭联 {root.voucher_id or '无'}，补报于 {root.reported_at}us）")
+    else:
+        print("没有真实完成的根告警。")
+    print("已开真实复核案：")
+    for case in ledger.cases:
+        fix = (f"，根已订正为 #{case.corrected_root_seq}" if case.corrected_root_seq is not None
+               else "")
+        print(f"  {case.case_id}  根#{case.root_seq}  经办 {case.assignee}"
+              f"（{case.position}）{fix}")
+    if not ledger.cases:
+        print("  （无）")
+    print("候办件（未开单）：")
+    for wait in ledger.waits:
+        tag = "空班" if wait.empty_shift else "受限"
+        print(f"  {wait.wait_id}  根#{wait.root_seq}  [{tag}] {wait.reason}")
+    if not ledger.waits:
+        print("  （无）")
+    if ledger.reservations:
+        print("暂配证 / 预留：")
+        for resv in ledger.reservations:
+            print(f"  {resv.reservation_id}  {resv.status}"
+                  + (f" -> {resv.promoted_case_id}" if resv.promoted_case_id else ""))
+    evidence = ledger.empty_shift_evidence()
+    if evidence:
+        print("空班证据：")
+        for ev in evidence:
+            print(f"  第 {ev['epoch']} 轮 时间窗 {ev['window']} 根#{ev['root_seq']}：{ev['reason']}")
+    if args.json_out:
+        data = {
+            "device": ledger.course.device,
+            "session": ledger.course.session,
+            "roots": {e: r.seq for e, r in roots.items()},
+            "cases": [c.__dict__ for c in ledger.cases],
+            "waits": [w.__dict__ for w in ledger.waits],
+            "reservations": [r.__dict__ for r in ledger.reservations],
+            "empty_shift_evidence": evidence,
+            "audit": ledger.history(),
+        }
+        with open(args.json_out, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, ensure_ascii=False, indent=2)
+    return 0
+
+
 def _cmd_check(args) -> int:
     cfg = load_config(args.config)
     problems = verify_fingerprints(cfg, base_dir=args.base_dir)
@@ -176,6 +235,13 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("config")
     p.add_argument("--base-dir", default=".")
     p.set_defaults(func=_cmd_check)
+
+    p = sub.add_parser("handover", help="回放教学事件并结告警交班簿（根告警/复核派单/候办）")
+    p.add_argument("config")
+    p.add_argument("scenario", help="交班场景 JSON")
+    p.add_argument("--base-dir", default=".")
+    p.add_argument("--json-out")
+    p.set_defaults(func=_cmd_handover)
 
     args = parser.parse_args(argv)
     return args.func(args)

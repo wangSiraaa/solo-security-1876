@@ -1,0 +1,24 @@
+{
+  "_note": "同一场次两次高一级任务都真实完成，但两者之间没有获准重新开始：同轮，第二次只是重寄，只开一单。经理最后重投首轮原事件回条，应找回原案、不占新座。",
+  "course": {"device": "devA", "session": "t-2024-05", "level": "high"},
+  "mode": "SAMPLE",
+  "events": [
+    {"at": 1000, "level": "high"},
+    {"at": 1200, "level": "high"}
+  ],
+  "vouchers": [],
+  "manager": {
+    "persons": [
+      {"name": "alice", "position": "rev", "certs": ["r1"], "shifts": [[0, 5000]]},
+      {"name": "bob", "position": "rev", "certs": ["r1"], "shifts": [[0, 5000]]}
+    ],
+    "review_windows": {"0": [0, 5000]},
+    "recognized_kinds": ["high"],
+    "vacancies": {"rev": 2}
+  },
+  "steps": [
+    {"op": "report", "seqs": [0]},
+    {"op": "report", "seqs": [1]},
+    {"op": "report", "seqs": [0]}
+  ]
+}

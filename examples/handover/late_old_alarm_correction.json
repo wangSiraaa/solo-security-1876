@@ -1,0 +1,23 @@
+{
+  "_note": "旧告警重寄/迟到订正：第 1 轮先收到较晚完成但先到账的 #1，因本轮当班为空，只开出候办；随后更早完成的 #0（发生 1310us，晚报于 5000us）按发生时刻入账，订正尚未开出的候办为 #0。全程不出第二单，也不新占岗。",
+  "course": {"device": "devA", "session": "t-2024-08", "level": "high"},
+  "mode": "SAMPLE",
+  "events": [
+    {"at": 1000, "level": "high"},
+    {"at": 1200, "level": "high"}
+  ],
+  "vouchers": [],
+  "report_times": {"0": 5000},
+  "manager": {
+    "persons": [
+      {"name": "alice", "position": "rev", "certs": ["r1"], "shifts": [[3000, 4000]]}
+    ],
+    "review_windows": {"0": [0, 5000]},
+    "recognized_kinds": ["high"],
+    "vacancies": {"rev": 1}
+  },
+  "steps": [
+    {"op": "report", "seqs": [1]},
+    {"op": "report", "seqs": [0]}
+  ]
+}
